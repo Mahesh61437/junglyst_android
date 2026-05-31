@@ -7,7 +7,24 @@ import com.junglyst.customer.sharedLogic.core.DefaultDispatchersProvider
 import com.junglyst.customer.sharedLogic.core.DispatchersProvider
 import com.junglyst.customer.sharedLogic.core.SecureStorage
 import com.junglyst.customer.sharedLogic.data.SessionManager
+import com.junglyst.customer.sharedLogic.data.remote.AuthApi
+import com.junglyst.customer.sharedLogic.data.remote.CartApi
+import com.junglyst.customer.sharedLogic.data.remote.CatalogApi
+import com.junglyst.customer.sharedLogic.data.remote.OrderApi
+import com.junglyst.customer.sharedLogic.data.repository.AuthRepositoryImpl
+import com.junglyst.customer.sharedLogic.data.repository.CartRepositoryImpl
+import com.junglyst.customer.sharedLogic.data.repository.CatalogRepositoryImpl
+import com.junglyst.customer.sharedLogic.data.repository.OrderRepositoryImpl
+import com.junglyst.customer.sharedLogic.domain.repository.AuthRepository
+import com.junglyst.customer.sharedLogic.domain.repository.CartRepository
+import com.junglyst.customer.sharedLogic.domain.repository.CatalogRepository
+import com.junglyst.customer.sharedLogic.domain.repository.OrderRepository
+import com.junglyst.customer.sharedLogic.domain.usecase.GetCartUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.ListOrdersUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.ListProductsUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.LoginUseCase
 import com.junglyst.customer.sharedLogic.network.HttpClientFactory
+import com.junglyst.customer.sharedLogic.network.ApiConfig
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -25,7 +42,23 @@ fun sharedModules(
         single<SecureStorage> { secureStorage }
         single<DispatchersProvider> { DefaultDispatchersProvider() }
         single { SessionManager(get()) }
+        single { ApiConfig.BASE_URL }
         single { HttpClientFactory(get()) }
         single<HttpClient> { get<HttpClientFactory>().create() }
+
+        single { AuthApi(get(), get()) }
+        single { CatalogApi(get(), get()) }
+        single { CartApi(get(), get()) }
+        single { OrderApi(get(), get()) }
+
+        single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
+        single<CatalogRepository> { CatalogRepositoryImpl(get()) }
+        single<CartRepository> { CartRepositoryImpl(get(), get()) }
+        single<OrderRepository> { OrderRepositoryImpl(get(), get()) }
+
+        factory { LoginUseCase(get()) }
+        factory { ListProductsUseCase(get()) }
+        factory { GetCartUseCase(get()) }
+        factory { ListOrdersUseCase(get()) }
     }
 )

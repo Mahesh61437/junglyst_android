@@ -2,19 +2,10 @@ package com.junglyst.customer.sharedLogic.domain.repository
 
 import com.junglyst.customer.sharedLogic.core.AppResult
 import com.junglyst.customer.sharedLogic.domain.model.PagedResult
+import com.junglyst.customer.sharedLogic.domain.model.Product
+import com.junglyst.customer.sharedLogic.domain.model.ProductQuery
 
 interface CatalogRepository {
-    suspend fun searchProducts(
-        query: String,
-        page: Int,
-        pageSize: Int,
-        filters: Map<String, String> = emptyMap(),
-    ): AppResult<PagedResult<ProductSummary>>
+    suspend fun listProducts(query: ProductQuery): AppResult<PagedResult<Product>>
+    suspend fun getProductBySlug(slug: String): AppResult<Product>
 }
-
-data class ProductSummary(
-    val id: String,
-    val name: String,
-    val price: String,
-    val thumbnailUrl: String?,
-)
