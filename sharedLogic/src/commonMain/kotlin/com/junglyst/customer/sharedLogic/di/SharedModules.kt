@@ -7,6 +7,7 @@ import com.junglyst.customer.sharedLogic.core.DefaultDispatchersProvider
 import com.junglyst.customer.sharedLogic.core.DispatchersProvider
 import com.junglyst.customer.sharedLogic.core.SecureStorage
 import com.junglyst.customer.sharedLogic.data.SessionManager
+import com.junglyst.customer.sharedLogic.data.GuestSessionManager
 import com.junglyst.customer.sharedLogic.data.remote.AuthApi
 import com.junglyst.customer.sharedLogic.data.remote.CartApi
 import com.junglyst.customer.sharedLogic.data.remote.CatalogApi
@@ -14,15 +15,24 @@ import com.junglyst.customer.sharedLogic.data.remote.OrderApi
 import com.junglyst.customer.sharedLogic.data.repository.AuthRepositoryImpl
 import com.junglyst.customer.sharedLogic.data.repository.CartRepositoryImpl
 import com.junglyst.customer.sharedLogic.data.repository.CatalogRepositoryImpl
+import com.junglyst.customer.sharedLogic.data.repository.OnboardingRepositoryImpl
 import com.junglyst.customer.sharedLogic.data.repository.OrderRepositoryImpl
 import com.junglyst.customer.sharedLogic.domain.repository.AuthRepository
 import com.junglyst.customer.sharedLogic.domain.repository.CartRepository
 import com.junglyst.customer.sharedLogic.domain.repository.CatalogRepository
+import com.junglyst.customer.sharedLogic.domain.repository.OnboardingRepository
 import com.junglyst.customer.sharedLogic.domain.repository.OrderRepository
 import com.junglyst.customer.sharedLogic.domain.usecase.GetCartUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListOrdersUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListProductsUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.LoginUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.auth.ForgotPasswordUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.auth.LoginAndSyncGuestCartUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.auth.RefreshSessionUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.auth.RegisterUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.auth.ResetPasswordUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.GetOnboardingPreferencesUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.SaveOnboardingPreferencesUseCase
 import com.junglyst.customer.sharedLogic.network.HttpClientFactory
 import com.junglyst.customer.sharedLogic.network.ApiConfig
 import io.ktor.client.HttpClient
@@ -42,6 +52,7 @@ fun sharedModules(
         single<SecureStorage> { secureStorage }
         single<DispatchersProvider> { DefaultDispatchersProvider() }
         single { SessionManager(get()) }
+        single { GuestSessionManager(get()) }
         single { ApiConfig.BASE_URL }
         single { HttpClientFactory(get()) }
         single<HttpClient> { get<HttpClientFactory>().create() }
@@ -55,8 +66,16 @@ fun sharedModules(
         single<CatalogRepository> { CatalogRepositoryImpl(get()) }
         single<CartRepository> { CartRepositoryImpl(get(), get()) }
         single<OrderRepository> { OrderRepositoryImpl(get(), get()) }
+        single<OnboardingRepository> { OnboardingRepositoryImpl(get()) }
 
         factory { LoginUseCase(get()) }
+        factory { RegisterUseCase(get()) }
+        factory { RefreshSessionUseCase(get(), get()) }
+        factory { ForgotPasswordUseCase(get()) }
+        factory { ResetPasswordUseCase(get()) }
+        factory { LoginAndSyncGuestCartUseCase(get(), get(), get()) }
+        factory { SaveOnboardingPreferencesUseCase(get()) }
+        factory { GetOnboardingPreferencesUseCase(get()) }
         factory { ListProductsUseCase(get()) }
         factory { GetCartUseCase(get()) }
         factory { ListOrdersUseCase(get()) }

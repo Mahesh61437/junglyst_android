@@ -11,6 +11,7 @@ interface DispatchersProvider {
 
 class DefaultDispatchersProvider : DispatchersProvider {
     override val main: CoroutineDispatcher = Dispatchers.Main
-    override val io: CoroutineDispatcher = Dispatchers.IO
+    // IO dispatcher is not available on all native targets; default keeps common code portable.
+    override val io: CoroutineDispatcher = Dispatchers.Default
     override val default: CoroutineDispatcher = Dispatchers.Default
 }
