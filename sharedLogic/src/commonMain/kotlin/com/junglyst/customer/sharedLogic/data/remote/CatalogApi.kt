@@ -1,7 +1,10 @@
 package com.junglyst.customer.sharedLogic.data.remote
 
+import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregateDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListItemDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListResponseDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.ReviewListResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -11,6 +14,12 @@ class CatalogApi(
     private val httpClient: HttpClient,
     private val baseUrl: String,
 ) {
+    suspend fun getHomeAggregate(): HomeAggregateDto =
+        httpClient.get("$baseUrl/core/home/").body()
+
+    suspend fun listCategories(): List<CategoryDto> =
+        httpClient.get("$baseUrl/core/categories/").body()
+
     suspend fun listProducts(
         query: String,
         page: Int,
@@ -27,4 +36,14 @@ class CatalogApi(
 
     suspend fun getProductBySlug(slug: String): ProductListItemDto =
         httpClient.get("$baseUrl/core/products/$slug/").body()
+
+    suspend fun listReviews(
+        productId: String,
+        page: Int,
+        pageSize: Int,
+    ): ReviewListResponseDto = httpClient.get("$baseUrl/core/reviews/") {
+        parameter("product", productId)
+        parameter("page", page)
+        parameter("page_size", pageSize)
+    }.body()
 }

@@ -155,7 +155,7 @@ fun JunglystOnboardingFlow() {
                     },
                 )
 
-                AuthStep.Home -> HomeStubScreen(
+                AuthStep.Home -> DiscoveryRootScreen(
                     onSignOut = {
                         currentStep = AuthStep.Login
                         errorMessage = null
@@ -330,25 +330,6 @@ private fun PreferencesScreen(
             Text("Enter the sanctuary")
         }
         AuthStatus(loading = loading, errorMessage = errorMessage)
-    }
-}
-
-@Composable
-private fun HomeStubScreen(onSignOut: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(text = "Welcome to Junglyst", style = MaterialTheme.typography.headlineMedium)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(text = "Phase 3 onboarding/auth flow completed.")
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
-            Text("Sign out")
-        }
     }
 }
 
