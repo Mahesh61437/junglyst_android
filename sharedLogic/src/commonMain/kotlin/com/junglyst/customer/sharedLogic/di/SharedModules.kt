@@ -34,7 +34,9 @@ import com.junglyst.customer.sharedLogic.domain.usecase.ListCategoriesUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListAddressesUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListOrdersUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListProductsUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.ListGrowersUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListReviewsUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.GetGrowerStorefrontUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.LoginUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.VerifyRazorpayPaymentUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.ForgotPasswordUseCase
@@ -92,6 +94,8 @@ fun sharedModules(
         factory { ListProductsUseCase(get()) }
         factory { GetHomeAggregateUseCase(get()) }
         factory { ListCategoriesUseCase(get()) }
+        factory { ListGrowersUseCase(get()) }
+        factory { GetGrowerStorefrontUseCase(get()) }
         factory { ListReviewsUseCase(get()) }
         factory { ListAddressesUseCase(get()) }
         factory { CreateAddressUseCase(get()) }

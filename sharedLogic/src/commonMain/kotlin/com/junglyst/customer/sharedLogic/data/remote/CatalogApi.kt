@@ -1,6 +1,8 @@
 package com.junglyst.customer.sharedLogic.data.remote
 
 import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerListResponseDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerStorefrontDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregateDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListItemDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListResponseDto
@@ -19,6 +21,19 @@ class CatalogApi(
 
     suspend fun listCategories(): List<CategoryDto> =
         httpClient.get("$baseUrl/core/categories/").body()
+
+    suspend fun listGrowers(
+        featuredOnly: Boolean,
+        page: Int,
+        pageSize: Int,
+    ): GrowerListResponseDto = httpClient.get("$baseUrl/sellers/") {
+        if (featuredOnly) parameter("featured", true)
+        parameter("page", page)
+        parameter("page_size", pageSize)
+    }.body()
+
+    suspend fun getGrowerStorefront(slug: String): GrowerStorefrontDto =
+        httpClient.get("$baseUrl/sellers/store/$slug/").body()
 
     suspend fun listProducts(
         query: String,

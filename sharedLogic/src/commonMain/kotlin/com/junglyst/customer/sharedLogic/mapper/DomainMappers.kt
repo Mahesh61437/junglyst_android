@@ -5,6 +5,8 @@ import com.junglyst.customer.sharedLogic.data.remote.dto.AddressDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CartItemDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CartResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerStorefrontDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerSummaryDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregateDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.OrderSummaryDto
@@ -17,6 +19,8 @@ import com.junglyst.customer.sharedLogic.domain.model.Category
 import com.junglyst.customer.sharedLogic.domain.model.Cart
 import com.junglyst.customer.sharedLogic.domain.model.CartItem
 import com.junglyst.customer.sharedLogic.domain.model.CheckoutQuote
+import com.junglyst.customer.sharedLogic.domain.model.GrowerStorefront
+import com.junglyst.customer.sharedLogic.domain.model.GrowerSummary
 import com.junglyst.customer.sharedLogic.domain.model.HomeAggregate
 import com.junglyst.customer.sharedLogic.domain.model.OrderSummary
 import com.junglyst.customer.sharedLogic.domain.model.PaymentStatus
@@ -46,6 +50,30 @@ fun ProductListItemDto.toDomain(): Product = Product(
 fun CategoryDto.toDomain(): Category = Category(
     id = id,
     name = name,
+)
+
+fun GrowerSummaryDto.toDomain(): GrowerSummary = GrowerSummary(
+    id = id,
+    storeName = storeName,
+    slug = slug,
+    city = locationCity,
+    rating = rating,
+    listedProducts = listedProducts,
+    yearsExperience = experienceYears,
+    isFeatured = isFeatured,
+)
+
+fun GrowerStorefrontDto.toDomain(): GrowerStorefront = GrowerStorefront(
+    storeName = storeName,
+    slug = slug,
+    tagline = tagline,
+    bio = bio,
+    city = locationCity,
+    rating = rating,
+    totalSales = totalSales,
+    expertiseTags = expertiseTags,
+    experienceYears = experienceYears,
+    identityVerified = identityVerified,
 )
 
 fun AddressDto.toDomain(): Address = Address(

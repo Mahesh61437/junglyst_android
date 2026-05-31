@@ -47,6 +47,7 @@ import org.koin.compose.koinInject
 private enum class DiscoveryScreen {
     Home,
     Shop,
+    Growers,
     Product,
     Reviews,
     Buy,
@@ -67,6 +68,7 @@ fun DiscoveryRootScreen(onSignOut: () -> Unit) {
             DiscoveryScreen.Home -> HomeScreen(
                 homeUseCase = homeUseCase,
                 onOpenShop = { screen = DiscoveryScreen.Shop },
+                onOpenGrowers = { screen = DiscoveryScreen.Growers },
                 onSelectProduct = {
                     selectedProduct = it
                     screen = DiscoveryScreen.Product
@@ -79,6 +81,14 @@ fun DiscoveryRootScreen(onSignOut: () -> Unit) {
                 productsUseCase = productsUseCase,
                 onBackHome = { screen = DiscoveryScreen.Home },
                 onSelectProduct = {
+                    selectedProduct = it
+                    screen = DiscoveryScreen.Product
+                },
+            )
+
+            DiscoveryScreen.Growers -> GrowersRootScreen(
+                onBack = { screen = DiscoveryScreen.Home },
+                onOpenProduct = {
                     selectedProduct = it
                     screen = DiscoveryScreen.Product
                 },
@@ -108,6 +118,7 @@ fun DiscoveryRootScreen(onSignOut: () -> Unit) {
 private fun HomeScreen(
     homeUseCase: GetHomeAggregateUseCase,
     onOpenShop: () -> Unit,
+    onOpenGrowers: () -> Unit,
     onSelectProduct: (Product) -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -137,6 +148,7 @@ private fun HomeScreen(
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onOpenShop) { Text("Open Shop") }
+            Button(onClick = onOpenGrowers) { Text("Growers") }
             Button(onClick = onSignOut) { Text("Sign out") }
             Button(onClick = { loadHome() }) { Text("Refresh") }
         }

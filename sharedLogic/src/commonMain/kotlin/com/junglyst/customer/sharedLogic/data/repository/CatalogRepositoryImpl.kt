@@ -4,6 +4,8 @@ import com.junglyst.customer.sharedLogic.core.AppResult
 import com.junglyst.customer.sharedLogic.core.safeApiCall
 import com.junglyst.customer.sharedLogic.data.remote.CatalogApi
 import com.junglyst.customer.sharedLogic.domain.model.Category
+import com.junglyst.customer.sharedLogic.domain.model.GrowerStorefront
+import com.junglyst.customer.sharedLogic.domain.model.GrowerSummary
 import com.junglyst.customer.sharedLogic.domain.model.HomeAggregate
 import com.junglyst.customer.sharedLogic.domain.model.PagedResult
 import com.junglyst.customer.sharedLogic.domain.model.Product
@@ -21,6 +23,25 @@ class CatalogRepositoryImpl(
 
     override suspend fun listCategories(): AppResult<List<Category>> = safeApiCall {
         api.listCategories().map { it.toDomain() }
+    }
+
+    override suspend fun listGrowers(featuredOnly: Boolean, page: Int, pageSize: Int): AppResult<PagedResult<GrowerSummary>> = safeApiCall {
+        val response = api.listGrowers(
+            featuredOnly = featuredOnly,
+            page = page,
+            pageSize = pageSize,
+        )
+        PagedResult(
+            items = response.results.map { it.toDomain() },
+            page = page,
+            pageSize = pageSize,
+            totalCount = response.count,
+            hasNextPage = response.next != null,
+        )
+    }
+
+    override suspend fun getGrowerStorefront(slug: String): AppResult<GrowerStorefront> = safeApiCall {
+        api.getGrowerStorefront(slug).toDomain()
     }
 
     override suspend fun listProducts(query: ProductQuery): AppResult<PagedResult<Product>> = safeApiCall {

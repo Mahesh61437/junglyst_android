@@ -52,3 +52,37 @@ data class HomeAggregateDto(
     @SerialName("featured_products") val featuredProducts: List<ProductListItemDto> = emptyList(),
     @SerialName("fresh_products") val freshProducts: List<ProductListItemDto> = emptyList(),
 )
+
+@Serializable
+data class GrowerSummaryDto(
+    val id: Int,
+    @SerialName("store_name") val storeName: String,
+    val slug: String,
+    @SerialName("location_city") val locationCity: String? = null,
+    val rating: Double = 0.0,
+    @SerialName("listed_products") val listedProducts: Int = 0,
+    @SerialName("experience_years") val experienceYears: Int = 0,
+    @SerialName("is_featured") val isFeatured: Boolean = false,
+)
+
+@Serializable
+data class GrowerListResponseDto(
+    val count: Int = 0,
+    val next: String? = null,
+    val previous: String? = null,
+    val results: List<GrowerSummaryDto> = emptyList(),
+)
+
+@Serializable
+data class GrowerStorefrontDto(
+    @SerialName("store_name") val storeName: String,
+    val slug: String,
+    val tagline: String? = null,
+    val bio: String? = null,
+    @SerialName("location_city") val locationCity: String? = null,
+    val rating: Double = 0.0,
+    @SerialName("total_sales") val totalSales: Int = 0,
+    @SerialName("expertise_tags") val expertiseTags: List<String> = emptyList(),
+    @SerialName("experience_years") val experienceYears: Int = 0,
+    @SerialName("identity_verified") val identityVerified: Boolean = false,
+)
