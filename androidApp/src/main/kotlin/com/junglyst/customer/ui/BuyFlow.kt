@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.junglyst.customer.platform.RazorpayGateway
 import com.junglyst.customer.platform.RazorpayPayload
 import com.junglyst.customer.platform.RazorpayResult
+import com.junglyst.customer.sharedLogic.core.CrashReporter
 import com.junglyst.customer.sharedLogic.core.AppResult
 import com.junglyst.customer.sharedLogic.domain.model.Address
 import com.junglyst.customer.sharedLogic.domain.model.Cart
@@ -55,6 +56,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
     val checkoutUseCase: CheckoutUseCase = koinInject()
     val verifyRazorpayPaymentUseCase: VerifyRazorpayPaymentUseCase = koinInject()
     val getPaymentStatusUseCase: GetPaymentStatusUseCase = koinInject()
+    val crashReporter: CrashReporter = koinInject()
 
     var step by rememberSaveable { mutableStateOf(BuyStep.Cart) }
     var cart by remember { mutableStateOf<Cart?>(null) }
@@ -69,11 +71,15 @@ fun BuyFlowScreen(onBack: () -> Unit) {
 
     fun loadCart() {
         scope.launch {
+            crashReporter.breadcrumb("buy_cart_load_started")
             loading = true
             error = null
             when (val result = getCartUseCase(GetCartUseCase.Params())) {
                 is AppResult.Success -> cart = result.value
-                is AppResult.Failure -> error = "Unable to load cart"
+                is AppResult.Failure -> {
+                    crashReporter.breadcrumb("buy_cart_load_failed", mapOf("reason" to "repository_failure"))
+                    error = "Unable to load cart"
+                }
             }
             loading = false
         }
@@ -81,6 +87,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
 
     fun loadAddresses() {
         scope.launch {
+            crashReporter.breadcrumb("buy_addresses_load_started")
             loading = true
             error = null
             when (val result = listAddressesUseCase(Unit)) {
@@ -89,7 +96,10 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                     addresses.addAll(result.value)
                     selectedAddressId = result.value.firstOrNull { it.isDefault }?.id ?: result.value.firstOrNull()?.id
                 }
-                is AppResult.Failure -> error = "Unable to load addresses"
+                is AppResult.Failure -> {
+                    crashReporter.breadcrumb("buy_addresses_load_failed", mapOf("reason" to "repository_failure"))
+                    error = "Unable to load addresses"
+                }
             }
             loading = false
         }
@@ -136,7 +146,10 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                             addresses.add(0, result.value)
                             selectedAddressId = result.value.id
                         }
-                        is AppResult.Failure -> error = "Unable to create address"
+                        is AppResult.Failure -> {
+                            crashReporter.breadcrumb("buy_address_create_failed")
+                            error = "Unable to create address"
+                        }
                     }
                     loading = false
                 }
@@ -155,6 +168,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                 val addressId = selectedAddressId ?: return@PaymentStep
                 val activity = context as? Activity ?: return@PaymentStep
                 scope.launch {
+                    crashReporter.breadcrumb("buy_checkout_started", mapOf("address_id" to addressId.toString()))
                     loading = true
                     error = null
                     when (val checkout = checkoutUseCase(CheckoutUseCase.Params(addressId = addressId, paymentMethod = "razorpay"))) {
@@ -163,54 +177,70 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                             val gatewayOrderId = checkout.value.razorpayOrderId
                             if (gatewayOrderId.isNullOrBlank()) {
                                 loading = false
+                                crashReporter.breadcrumb("buy_checkout_missing_gateway_order_id")
                                 error = "Missing Razorpay order id"
                                 return@launch
                             }
                             loading = false
-                            RazorpayGateway.openCheckout(
-                                activity = activity,
-                                payload = RazorpayPayload(
-                                    merchantName = "Junglyst",
-                                    description = "Aquascaping order ${checkout.value.orderNumber}",
-                                    amountPaise = checkout.value.payableAmountPaise,
-                                    razorpayOrderId = gatewayOrderId,
-                                    email = "collector@junglyst.com",
-                                    contact = "9999999999",
-                                )
-                            ) { paymentResult ->
-                                scope.launch {
-                                    loading = true
-                                    when (paymentResult) {
-                                        is RazorpayResult.Success -> {
-                                            when (
-                                                val verify = verifyRazorpayPaymentUseCase(
-                                                    VerifyRazorpayPaymentUseCase.Params(
-                                                        orderId = checkout.value.orderId,
-                                                        razorpayOrderId = gatewayOrderId,
-                                                        razorpayPaymentId = paymentResult.razorpayPaymentId,
-                                                        razorpaySignature = "",
+                            runCatching {
+                                RazorpayGateway.openCheckout(
+                                    activity = activity,
+                                    payload = RazorpayPayload(
+                                        merchantName = "Junglyst",
+                                        description = "Aquascaping order ${checkout.value.orderNumber}",
+                                        amountPaise = checkout.value.payableAmountPaise,
+                                        razorpayOrderId = gatewayOrderId,
+                                        email = "collector@junglyst.com",
+                                        contact = "9999999999",
+                                    )
+                                ) { paymentResult ->
+                                    scope.launch {
+                                        loading = true
+                                        when (paymentResult) {
+                                            is RazorpayResult.Success -> {
+                                                crashReporter.breadcrumb("buy_payment_success", mapOf("payment_id" to paymentResult.razorpayPaymentId))
+                                                when (
+                                                    val verify = verifyRazorpayPaymentUseCase(
+                                                        VerifyRazorpayPaymentUseCase.Params(
+                                                            orderId = checkout.value.orderId,
+                                                            razorpayOrderId = gatewayOrderId,
+                                                            razorpayPaymentId = paymentResult.razorpayPaymentId,
+                                                            razorpaySignature = "",
+                                                        )
                                                     )
-                                                )
-                                            ) {
-                                                is AppResult.Success -> {
-                                                    step = BuyStep.Confirmation
-                                                    error = if (verify.value.verified) null else verify.value.message
+                                                ) {
+                                                    is AppResult.Success -> {
+                                                        step = BuyStep.Confirmation
+                                                        error = if (verify.value.verified) null else verify.value.message
+                                                    }
+                                                    is AppResult.Failure -> {
+                                                        crashReporter.breadcrumb("buy_payment_verify_failed")
+                                                        error = "Payment verification failed"
+                                                    }
                                                 }
-                                                is AppResult.Failure -> error = "Payment verification failed"
+                                            }
+
+                                            is RazorpayResult.Failure -> {
+                                                crashReporter.breadcrumb("buy_payment_failed", mapOf("code" to paymentResult.code.toString()))
+                                                error = paymentResult.message
                                             }
                                         }
-
-                                        is RazorpayResult.Failure -> {
-                                            error = paymentResult.message
-                                        }
+                                        loading = false
                                     }
-                                    loading = false
                                 }
                             }
+                                .onFailure { throwable ->
+                                    crashReporter.record(
+                                        throwable,
+                                        metadata = mapOf("stage" to "razorpay_open_checkout"),
+                                    )
+                                    error = "Unable to open payment gateway"
+                                }
                         }
 
                         is AppResult.Failure -> {
                             loading = false
+                            crashReporter.breadcrumb("buy_checkout_failed")
                             error = "Unable to initiate checkout"
                         }
                     }
@@ -233,7 +263,10 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                             paymentStatus = result.value
                             step = BuyStep.Tracking
                         }
-                        is AppResult.Failure -> error = "Unable to fetch tracking status"
+                        is AppResult.Failure -> {
+                            crashReporter.breadcrumb("buy_tracking_initial_fetch_failed")
+                            error = "Unable to fetch tracking status"
+                        }
                     }
                     loading = false
                 }
@@ -249,7 +282,10 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                     loading = true
                     when (val result = getPaymentStatusUseCase(orderNumber)) {
                         is AppResult.Success -> paymentStatus = result.value
-                        is AppResult.Failure -> error = "Unable to refresh tracking"
+                        is AppResult.Failure -> {
+                            crashReporter.breadcrumb("buy_tracking_refresh_failed")
+                            error = "Unable to refresh tracking"
+                        }
                     }
                     loading = false
                 }
@@ -283,7 +319,7 @@ private fun CartStep(
             cart == null -> Text("Cart is empty")
             else -> {
                 LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(cart.items) { item ->
+                    items(cart.items, key = { it.id }) { item ->
                         Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                             Text(item.name)
                             Text("Qty ${item.quantity} · ${item.totalPrice}")
@@ -327,7 +363,7 @@ private fun AddressStep(
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
 
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(addresses) { address ->
+            items(addresses, key = { it.id }) { address ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RadioButton(selected = address.id == selectedAddressId, onClick = { onSelectAddress(address.id) })
                     Column {

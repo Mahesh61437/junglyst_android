@@ -159,7 +159,7 @@ private fun HomeScreen(
             error != null -> Text(error ?: "Error", color = MaterialTheme.colorScheme.error)
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val featured = home?.featuredProducts.orEmpty()
-                items(featured) { product ->
+                items(featured, key = { it.id }) { product ->
                     ProductCard(product = product, onClick = { onSelectProduct(product) })
                 }
             }
@@ -271,7 +271,7 @@ private fun ShopScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
             ) {
-                items(products) { product ->
+                items(products, key = { it.id }) { product ->
                     ProductCard(product = product, onClick = { onSelectProduct(product) })
                 }
                 item {
@@ -381,7 +381,7 @@ private fun ReviewsScreen(
             loading -> CircularProgressIndicator()
             error != null -> Text(error ?: "Error", color = MaterialTheme.colorScheme.error)
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(reviews) { review ->
+                items(reviews, key = { it.id }) { review ->
                     Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                         Text("${review.authorName} · ${review.rating}")
                         Text(review.comment)

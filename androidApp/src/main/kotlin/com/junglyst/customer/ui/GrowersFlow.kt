@@ -158,7 +158,7 @@ private fun GrowersDirectoryScreen(
                 contentPadding = PaddingValues(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(growers) { grower ->
+                items(growers, key = { it.id }) { grower ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -254,7 +254,7 @@ private fun GrowerStorefrontScreen(
 
         when (tab) {
             StorefrontTab.Shop -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(products) { product ->
+                items(products, key = { it.id }) { product ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
