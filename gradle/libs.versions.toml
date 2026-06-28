@@ -20,6 +20,8 @@ napier = "2.7.1"
 material3 = "1.11.0-alpha07"
 coroutines = "1.10.2"
 razorpay = "1.6.20"
+androidx-navigation3 = "1.2.0-alpha04"
+navigation3Ui = "1.1.2"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -52,6 +54,9 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 razorpay-checkout = { module = "com.razorpay:checkout", version.ref = "razorpay" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "androidx-navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidx-navigation3" }
+navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3Ui" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

@@ -12,6 +12,7 @@ kotlin {
     }
 }
 dependencies {
+    implementation(libs.navigation3.ui)
     implementation(projects.sharedUI)
 
     implementation(libs.androidx.activity.compose)
@@ -21,8 +22,11 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(libs.razorpay.checkout)
 
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }

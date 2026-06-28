@@ -33,6 +33,7 @@ import com.junglyst.customer.sharedLogic.domain.model.OnboardingPreferences
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.ForgotPasswordUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.LoginAndSyncGuestCartUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.RegisterUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.GetHomeAggregateUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.GetOnboardingPreferencesUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.SaveOnboardingPreferencesUseCase
 import kotlinx.coroutines.launch
@@ -58,6 +59,7 @@ fun JunglystOnboardingFlow() {
             val forgotPasswordUseCase: ForgotPasswordUseCase = koinInject()
             val saveOnboardingPreferencesUseCase: SaveOnboardingPreferencesUseCase = koinInject()
             val getOnboardingPreferencesUseCase: GetOnboardingPreferencesUseCase = koinInject()
+            val homeUseCase: GetHomeAggregateUseCase = koinInject()
 
             var loading by remember { mutableStateOf(false) }
             var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -156,6 +158,12 @@ fun JunglystOnboardingFlow() {
                 )
 
                 AuthStep.Home -> DiscoveryRootScreen(
+                    homeUseCase = homeUseCase,
+                    onOpenShop = {},
+                    onOpenGrowers = {},
+                    onSelectProduct = {},
+                    onOpenCart = {},
+                    onOpenOrders = {},
                     onSignOut = {
                         currentStep = AuthStep.Login
                         errorMessage = null

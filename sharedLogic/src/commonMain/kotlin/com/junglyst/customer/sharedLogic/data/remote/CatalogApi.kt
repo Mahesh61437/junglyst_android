@@ -3,7 +3,7 @@ package com.junglyst.customer.sharedLogic.data.remote
 import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerListResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerStorefrontDto
-import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregateDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregatorV2Dto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListItemDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ReviewListResponseDto
@@ -16,7 +16,7 @@ class CatalogApi(
     private val httpClient: HttpClient,
     private val baseUrl: String,
 ) {
-    suspend fun getHomeAggregate(): HomeAggregateDto =
+    suspend fun getHomeAggregate(): HomeAggregatorV2Dto =
         httpClient.get("$baseUrl/core/home/").body()
 
     suspend fun listCategories(): List<CategoryDto> =

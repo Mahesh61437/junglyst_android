@@ -6,7 +6,7 @@ import com.junglyst.customer.sharedLogic.data.remote.CatalogApi
 import com.junglyst.customer.sharedLogic.domain.model.Category
 import com.junglyst.customer.sharedLogic.domain.model.GrowerStorefront
 import com.junglyst.customer.sharedLogic.domain.model.GrowerSummary
-import com.junglyst.customer.sharedLogic.domain.model.HomeAggregate
+import com.junglyst.customer.sharedLogic.domain.model.HomeAggregator
 import com.junglyst.customer.sharedLogic.domain.model.PagedResult
 import com.junglyst.customer.sharedLogic.domain.model.Product
 import com.junglyst.customer.sharedLogic.domain.model.ProductQuery
@@ -17,7 +17,7 @@ import com.junglyst.customer.sharedLogic.mapper.toDomain
 class CatalogRepositoryImpl(
     private val api: CatalogApi,
 ) : CatalogRepository {
-    override suspend fun getHomeAggregate(): AppResult<HomeAggregate> = safeApiCall {
+    override suspend fun getHomeAggregate(): AppResult<HomeAggregator> = safeApiCall {
         api.getHomeAggregate().toDomain()
     }
 
