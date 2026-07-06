@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Star
 
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +32,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.junglyst.customer.sharedLogic.presentation.productdetail.ProductDetailViewModel
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -37,12 +41,23 @@ fun ProductDetailScreen(
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
     onFavoriteClick: () -> Unit,
-    onSizeSelected: (String) -> Unit,
     onAddToCartClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: ProductDetailViewModel,
 ) {
-    // TODO: load product state using productId from navigation route.
     require(productId.isNotBlank()) { "ProductDetailScreen requires a non-empty productId" }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(productId) {
+        viewModel.loadProductDetails(productId)
+    }
+
+    LaunchedEffect(state.addToCartSuccess) {
+        if (state.addToCartSuccess) {
+            viewModel.consumeAddToCartSuccess()
+            onAddToCartClick()
+        }
+    }
 
     // Design system tokens matching your screens
     val primaryDarkGreen = Color(0xFF132A23)
@@ -83,12 +98,13 @@ fun ProductDetailScreen(
                     }
 
                     Button(
-                        onClick = onAddToCartClick,
+                        onClick = { viewModel.addToCart() },
                         modifier = Modifier
                             .weight(1f)
                             .height(54.dp),
                         shape = RoundedCornerShape(27.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryDarkGreen)
+                        colors = ButtonDefaults.buttonColors(containerColor = primaryDarkGreen),
+                        enabled = !state.addToCartInFlight && state.selectedVariantId != null
                     ) {
                         Text(
                             text = "ADD TO CART • ₹${state.selectedPrice}",
@@ -322,30 +338,29 @@ fun ProductDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        state.sizes.forEach { sizeTuple ->
-                            val (size, price, isSelected) = sizeTuple
+                        state.sizes.forEach { option ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(64.dp)
                                     .border(
-                                        width = if (isSelected) 2.dp else 1.dp,
-                                        color = if (isSelected) primaryDarkGreen else Color(0xFFE2E8E5),
+                                        width = if (option.isSelected) 2.dp else 1.dp,
+                                        color = if (option.isSelected) primaryDarkGreen else Color(0xFFE2E8E5),
                                         shape = RoundedCornerShape(16.dp)
                                     )
                                     .clip(RoundedCornerShape(16.dp))
-                                    .clickable { onSizeSelected(size) }
+                                    .clickable { viewModel.onSizeSelected(option.variantId) }
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        text = size,
+                                        text = option.size,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
                                         color = primaryDarkGreen
                                     )
-                                    Text(text = price, fontSize = 11.sp, color = textMuted)
+                                    Text(text = option.priceLabel, fontSize = 11.sp, color = textMuted)
                                 }
                             }
                         }

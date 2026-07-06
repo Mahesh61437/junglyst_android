@@ -23,7 +23,9 @@ class CheckoutRepositoryImpl(
     private fun accessTokenOrNull(): String? = (sessionManager.readSession() as? SessionState.Authenticated)?.accessToken
 
     override suspend fun listAddresses(): AppResult<List<Address>> = safeApiCall {
-        api.listAddresses(accessToken = accessTokenOrNull()).map { it.toDomain() }
+        api.listAddresses(accessToken = accessTokenOrNull()).let {
+            it.results.map { address -> address.toDomain()}
+        }
     }
 
     override suspend fun createAddress(address: Address): AppResult<Address> = safeApiCall {
@@ -64,9 +66,13 @@ class CheckoutRepositoryImpl(
         Unit
     }
 
-    override suspend fun checkout(addressId: Int, paymentMethod: String): AppResult<CheckoutQuote> = safeApiCall {
+    override suspend fun checkout(cartId: String, addressId: Int, pincode: String): AppResult<CheckoutQuote> = safeApiCall {
         api.checkout(
-            request = CheckoutRequestDto(addressId = addressId, paymentMethod = paymentMethod),
+            request = CheckoutRequestDto(
+                cartId = cartId,
+                addressId = addressId,
+                pincode = pincode,
+            ),
             accessToken = accessTokenOrNull(),
         ).toDomain()
     }

@@ -36,9 +36,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +49,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.junglyst.customer.ui.CartScreenState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.junglyst.customer.sharedLogic.presentation.productdetail.CartViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +61,8 @@ fun CartScreen(
     onQuantityIncrease: (itemId: Int) -> Unit,
     onQuantityDecrease: (itemId: Int) -> Unit,
     onPromoApplyClick: (code: String) -> Unit,
-    onCheckoutClick: () -> Unit,
+    onCheckoutClick: (cartId: String) -> Unit,
+    viewModel: CartViewModel = koinViewModel(),
     modifier: Modifier = Modifier
 ) {
     // Color Tokens matching your application assets
@@ -69,7 +71,11 @@ fun CartScreen(
     val neutralLightBg = Color(0xFFF7F9F8)
     val textMuted = Color(0xFF5A6961)
 
-    val state by remember { mutableStateOf<CartScreenState?>(null) }
+    val state by viewModel.currentCartState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.getCartDetails(sessionId = "guest_session_id") // Replace with actual session ID
+    }
 
     state?.let {
         Scaffold(
@@ -141,7 +147,7 @@ fun CartScreen(
                                 text = String.format(
                                     LocalLocale.current.platformLocale,
                                     "₹%,.0f",
-                                    it.totalAmount
+                                    it.total
                                 ),
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
@@ -153,7 +159,7 @@ fun CartScreen(
 
                         // Primary Checkout Sticky Button
                         Button(
-                            onClick = onCheckoutClick,
+                            onClick = { onCheckoutClick(it.id) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(54.dp),
@@ -181,134 +187,136 @@ fun CartScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Vendor Header Banner Grouping (Extracted from the product seller payload)
-                val uniqueSellers = it.items.map { it.sellerStoreName }.distinct()
+                // val uniqueSellers = it.items.map { it.sellerStoreName }.distinct()
 
-                uniqueSellers.forEach { sellerName ->
-                    item {
+                /**
+                 * uniqueSellers.forEach { sellerName ->
+                 *                     item {
+                 *                         Row(
+                 *                             modifier = Modifier
+                 *                                 .fillMaxWidth()
+                 *                                 .clip(RoundedCornerShape(12.dp))
+                 *                                 .background(Color.White)
+                 *                                 .padding(horizontal = 16.dp, vertical = 12.dp),
+                 *                             verticalAlignment = Alignment.CenterVertically
+                 *                         ) {
+                 *                             Text(
+                 *                                 text = "STUDIO · ${sellerName.uppercase(LocalLocale.current.platformLocale)}",
+                 *                                 color = accentGold,
+                 *                                 fontSize = 11.sp,
+                 *                                 fontWeight = FontWeight.Bold,
+                 *                                 letterSpacing = 1.sp
+                 *                             )
+                 *                             Text(
+                 *                                 text = " · ships in 24h",
+                 *                                 color = textMuted,
+                 *                                 fontSize = 11.sp,
+                 *                                 fontStyle = FontStyle.Italic
+                 *                             )
+                 *                         }
+                 *                     }
+                 */
+
+                // Render specific items matching this seller store partition
+                items(it.items) { item ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "STUDIO · ${sellerName.uppercase(LocalLocale.current.platformLocale)}",
-                                color = accentGold,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                            Text(
-                                text = " · ships in 24h",
-                                color = textMuted,
-                                fontSize = 11.sp,
-                                fontStyle = FontStyle.Italic
-                            )
-                        }
-                    }
-
-                    // Render specific items matching this seller store partition
-                    items(it.items.filter { it.sellerStoreName == sellerName }) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
-                        ) {
-                            Row(
+                            // Image Box
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xFF557C65), Color(0xFF8AA996))
+                                        )
+                                    )
                             ) {
-                                // Image Box
-                                Box(
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color(0xFF557C65), Color(0xFF8AA996))
-                                            )
-                                        )
-                                ) {
-                                    // AsyncImage(model = item.imageUrl, contentDescription = null, ...)
-                                }
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                // Item Description & Counter Controls
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = item.productName,
-                                        fontSize = 16.sp,
-                                        fontFamily = FontFamily.Serif,
-                                        fontWeight = FontWeight.Bold,
-                                        color = primaryDarkGreen,
-                                        maxLines = 1
-                                    )
-                                    Text(
-                                        text = "${item.variantName} · Medium",
-                                        fontSize = 13.sp,
-                                        fontStyle = FontStyle.Italic,
-                                        color = textMuted
-                                    )
-
-                                    Spacer(modifier = Modifier.height(12.dp))
-
-                                    // Quantity Pill Counter Box Selector
-                                    Row(
-                                        modifier = Modifier
-                                            .border(
-                                                1.dp,
-                                                Color(0xFFE2E8E5),
-                                                RoundedCornerShape(14.dp)
-                                            )
-                                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Text(
-                                            text = " − ",
-                                            modifier = Modifier
-                                                .clickable { onQuantityDecrease(item.id) }
-                                                .padding(horizontal = 4.dp),
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.Black
-                                        )
-                                        Text(
-                                            text = "${item.quantity}",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp
-                                        )
-                                        Text(
-                                            text = " + ",
-                                            modifier = Modifier
-                                                .clickable { onQuantityIncrease(item.id) }
-                                                .padding(horizontal = 4.dp),
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.Black
-                                        )
-                                    }
-                                }
-
-                                // Price Tag layout
-                                Text(
-                                    text = String.format(
-                                        LocalLocale.current.platformLocale,
-                                        "₹%,.0f",
-                                        item.price * item.quantity
-                                    ),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = accentGold,
-                                    modifier = Modifier.align(Alignment.Bottom)
-                                )
+                                // AsyncImage(model = item.imageUrl, contentDescription = null, ...)
                             }
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            // Item Description & Counter Controls
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.name,
+                                    fontSize = 16.sp,
+                                    fontFamily = FontFamily.Serif,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primaryDarkGreen,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "Variant : ${item.variantName ?: "Standard"}",
+                                    fontSize = 13.sp,
+                                    fontStyle = FontStyle.Italic,
+                                    color = textMuted
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Quantity Pill Counter Box Selector
+                                Row(
+                                    modifier = Modifier
+                                        .border(
+                                            1.dp,
+                                            Color(0xFFE2E8E5),
+                                            RoundedCornerShape(14.dp)
+                                        )
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        text = " − ",
+                                        modifier = Modifier
+                                            .clickable { onQuantityDecrease(item.id) }
+                                            .padding(horizontal = 4.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.Black
+                                    )
+                                    Text(
+                                        text = "${item.quantity}",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(
+                                        text = " + ",
+                                        modifier = Modifier
+                                            .clickable { onQuantityIncrease(item.id) }
+                                            .padding(horizontal = 4.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.Black
+                                    )
+                                }
+                            }
+
+                            // Price Tag layout
+                            Text(
+                                text = String.format(
+                                    LocalLocale.current.platformLocale,
+                                    "₹%,.0f",
+                                    item.totalPrice
+                                ),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accentGold,
+                                modifier = Modifier.align(Alignment.Bottom)
+                            )
                         }
                     }
                 }
+
 
                 // PROMO CODE CARD SECTION
                 item {
@@ -369,9 +377,14 @@ fun CartScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            InvoiceLineItem(label = "Subtotal · items", value = it.subtotal)
-                            InvoiceLineItem(label = "Curated shipping", value = it.shippingFee)
-                            InvoiceLineItem(label = "GST · 5%", value = it.gst)
+                            InvoiceLineItem(
+                                label = "Subtotal · items",
+                                value = it.subtotal
+                            )
+                            InvoiceLineItem(
+                                label = "Curated shipping",
+                                value = it.shipping
+                            )
                         }
                     }
                 }

@@ -13,6 +13,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
 class CartApi(
     private val httpClient: HttpClient,
@@ -23,16 +25,18 @@ class CartApi(
         sessionId?.let { parameter("session_id", it) }
     }.body()
 
-    suspend fun addItem(productId: String, quantity: Int, sessionId: String?, accessToken: String?): CartResponseDto =
+    suspend fun addItem(variantId: String, quantity: Int, sessionId: String?, accessToken: String?): CartResponseDto =
         httpClient.post("$baseUrl/cart/add_item/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
-            sessionId?.let { parameter("session_id", it) }
-            setBody(AddItemRequestDto(productId, quantity))
+           // sessionId?.let { parameter("session_id", it) }
+            contentType(ContentType.Application.Json)
+            setBody(AddItemRequestDto(variantId, quantity))
         }.body()
 
     suspend fun updateItem(itemId: Int, quantity: Int, accessToken: String?): CartResponseDto =
         httpClient.patch("$baseUrl/cart/$itemId/update_item/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
+            contentType(ContentType.Application.Json)
             setBody(UpdateItemRequestDto(quantity))
         }.body()
 
@@ -40,16 +44,19 @@ class CartApi(
         httpClient.post("$baseUrl/cart/remove_item/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
             sessionId?.let { parameter("session_id", it) }
+            contentType(ContentType.Application.Json)
             setBody(RemoveItemRequestDto(productId))
         }.body()
 
     suspend fun clear(accessToken: String?): MessageResponseDto = httpClient.post("$baseUrl/cart/clear/") {
         accessToken?.let { header("Authorization", "Bearer $it") }
+        contentType(ContentType.Application.Json)
     }.body()
 
     suspend fun syncGuestCart(sessionId: String, accessToken: String?): MessageResponseDto =
         httpClient.post("$baseUrl/core/sync-cart/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
             parameter("session_id", sessionId)
+            contentType(ContentType.Application.Json)
         }.body()
 }

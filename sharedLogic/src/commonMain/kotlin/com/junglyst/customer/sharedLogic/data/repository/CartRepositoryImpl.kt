@@ -19,8 +19,8 @@ class CartRepositoryImpl(
         api.getCart(sessionId = sessionId, accessToken = accessTokenOrNull()).toDomain()
     }
 
-    override suspend fun addItem(productId: String, quantity: Int, sessionId: String?): AppResult<Cart> = safeApiCall {
-        api.addItem(productId = productId, quantity = quantity, sessionId = sessionId, accessToken = accessTokenOrNull()).toDomain()
+    override suspend fun addItem(variantId: String, quantity: Int, sessionId: String?): AppResult<Cart> = safeApiCall {
+        api.addItem(variantId = variantId, quantity = quantity, sessionId = sessionId, accessToken = accessTokenOrNull()).toDomain()
     }
 
     override suspend fun updateItem(itemId: Int, quantity: Int): AppResult<Cart> = safeApiCall {

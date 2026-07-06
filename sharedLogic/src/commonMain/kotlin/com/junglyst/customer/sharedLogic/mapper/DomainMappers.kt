@@ -8,12 +8,18 @@ import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.FeaturedSellersDTO
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerStorefrontDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerSummaryDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutOrderDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutOrderItemDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutResponseDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutShippingAddressDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregatorV2Dto
 import com.junglyst.customer.sharedLogic.data.remote.dto.OrderSummaryDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.PaymentStatusResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.PaymentVerifyResponseDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.ProductDetailDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.ProductImageDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListItemDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.ProductVariantDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductsDTO
 import com.junglyst.customer.sharedLogic.data.remote.dto.ReviewDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.SellerProfileDTO
@@ -23,7 +29,10 @@ import com.junglyst.customer.sharedLogic.domain.model.CarouselBannerItem
 import com.junglyst.customer.sharedLogic.domain.model.Category
 import com.junglyst.customer.sharedLogic.domain.model.Cart
 import com.junglyst.customer.sharedLogic.domain.model.CartItem
+import com.junglyst.customer.sharedLogic.domain.model.CheckoutOrder
+import com.junglyst.customer.sharedLogic.domain.model.CheckoutOrderItem
 import com.junglyst.customer.sharedLogic.domain.model.CheckoutQuote
+import com.junglyst.customer.sharedLogic.domain.model.CheckoutShippingAddress
 import com.junglyst.customer.sharedLogic.domain.model.GrowerStorefront
 import com.junglyst.customer.sharedLogic.domain.model.GrowerSummary
 import com.junglyst.customer.sharedLogic.domain.model.HomeAggregator
@@ -35,6 +44,8 @@ import com.junglyst.customer.sharedLogic.domain.model.OrderSummary
 import com.junglyst.customer.sharedLogic.domain.model.PaymentStatus
 import com.junglyst.customer.sharedLogic.domain.model.PaymentVerification
 import com.junglyst.customer.sharedLogic.domain.model.Product
+import com.junglyst.customer.sharedLogic.domain.model.ProductDetail
+import com.junglyst.customer.sharedLogic.domain.model.ProductVariant
 import com.junglyst.customer.sharedLogic.domain.model.Review
 import com.junglyst.customer.sharedLogic.domain.model.UserProfile
 
@@ -54,6 +65,32 @@ fun ProductListItemDto.toDomain(): Product = Product(
     price = price,
     imageUrl = imageUrl,
     growerName = growerName,
+)
+
+fun ProductDetailDto.toDomain(): ProductDetail = ProductDetail(
+    id = id,
+    name = name,
+    slug = slug,
+    tagline = tagline,
+    description = description,
+    scientificName = scientificName,
+    careLevel = careLevel,
+    lightRequirements = lightRequirements,
+    growthRate = growthRate,
+    origin = origin,
+    co2Requirement = co2Requirement,
+    rating = rating?.toDoubleOrNull(),
+    category = category,
+    imageUrls = images.map { it.imageUrl }.ifEmpty { image?.let { listOf(it) } ?: emptyList() },
+    variants = variants.map { it.toDomain() },
+)
+
+fun ProductVariantDto.toDomain(): ProductVariant = ProductVariant(
+    id = id,
+    name = name,
+    price = price?.toDoubleOrNull() ?: 0.0,
+    basePrice = basePrice?.toDoubleOrNull(),
+    stock = stock,
 )
 
 fun CategoryDto.toDomain(): Category = Category(
@@ -98,11 +135,45 @@ fun AddressDto.toDomain(): Address = Address(
 )
 
 fun CheckoutResponseDto.toDomain(): CheckoutQuote = CheckoutQuote(
-    orderId = orderId,
+    gateway = gateway,
+    order = order.toDomain(),
+    razorpayOrderId = razorpayOrderId,
+    razorpayKeyId = razorpayKeyId,
+    amount = amount,
+    currency = currency,
+)
+
+fun CheckoutOrderDto.toDomain(): CheckoutOrder = CheckoutOrder(
+    id = id,
     orderNumber = orderNumber,
+    totalQuantity = totalQuantity,
     totalAmount = totalAmount,
-    payableAmountPaise = amountPaise,
-    razorpayOrderId = gatewayOrderId,
+    isPaid = isPaid,
+    shippingAddress = shippingAddress.toDomain(),
+    subtotal = subtotal,
+    shippingFee = shippingFee,
+    items = items.map { it.toDomain() },
+)
+
+fun CheckoutShippingAddressDto.toDomain(): CheckoutShippingAddress = CheckoutShippingAddress(
+    fullName = fullName,
+    phone = phone,
+    email = email,
+    addressLine1 = addressLine1,
+    addressLine2 = addressLine2,
+    city = city,
+    state = state,
+    pincode = pincode,
+    country = country,
+)
+
+fun CheckoutOrderItemDto.toDomain(): CheckoutOrderItem = CheckoutOrderItem(
+    id = id,
+    productName = productName,
+    variantName = variantName,
+    unitPrice = unitPrice,
+    quantity = quantity,
+    productImage = productImage,
 )
 
 fun PaymentVerifyResponseDto.toDomain(): PaymentVerification = PaymentVerification(
@@ -167,19 +238,23 @@ fun ReviewDto.toDomain(): Review = Review(
 )
 
 fun CartResponseDto.toDomain(): Cart = Cart(
+    id = id,
     items = items.map { it.toDomain() },
-    subtotal = subtotal,
-    shipping = shipping,
-    total = total,
+    subtotal = totalPrice,
+    shipping = 0.0,
+    total = totalPrice,
 )
 
 fun CartItemDto.toDomain(): CartItem = CartItem(
     id = id,
-    productId = productId,
-    name = name,
+    productId = product,
+    variantId = variant,
+    name = productDetails.name,
+    variantName = variantDetails.name,
     quantity = quantity,
-    unitPrice = unitPrice,
-    totalPrice = totalPrice,
+    unitPrice = variantDetails.price.toDoubleOrNull() ?: 0.0,
+    totalPrice = (variantDetails.price.toDoubleOrNull() ?: 0.0) * quantity,
+    imageUrl = productDetails.imageUrl ?: variantDetails.imageUrl,
 )
 
 fun OrderSummaryDto.toDomain(): OrderSummary = OrderSummary(

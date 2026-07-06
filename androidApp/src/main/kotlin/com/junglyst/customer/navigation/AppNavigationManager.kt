@@ -26,19 +26,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.junglyst.customer.sharedLogic.core.AppError
 import com.junglyst.customer.sharedLogic.core.AppResult
 import com.junglyst.customer.sharedLogic.domain.model.Product
+import com.junglyst.customer.sharedLogic.domain.usecase.CreateAddressUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.GetHomeAggregateUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.GetCartUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListCategoriesUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.ListAddressesUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.ListProductsUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.LoginAndSyncGuestCartUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.product.ProductDetailUseCase
+import com.junglyst.customer.sharedLogic.presentation.address.AddressViewModel
+import com.junglyst.customer.sharedLogic.presentation.productdetail.ProductDetailViewModel
 import com.junglyst.customer.ui.BuyFlowScreen
 import com.junglyst.customer.ui.DiscoveryRootScreen
 import com.junglyst.customer.ui.GrowersRootScreen
+import com.junglyst.customer.ui.screens.AddressListScreen
 import com.junglyst.customer.ui.screens.CartScreen
+import com.junglyst.customer.ui.screens.CreateAddressScreen
+import com.junglyst.customer.ui.screens.PaymentScreen
 import com.junglyst.customer.ui.screens.ProductDetailScreen
 import com.junglyst.customer.ui.screens.ShopScreen
 import kotlinx.coroutines.delay
@@ -54,16 +66,40 @@ private sealed interface AppDestination {
     data object Growers : AppDestination
     data object Cart : AppDestination
     data object Orders : AppDestination
+    data class Payment(
+        val cartId: String,
+        val addressId: Int,
+        val pincode: String,
+    ) : AppDestination
+    data class AddressList(val cartId: String) : AppDestination
+    data object CreateAddress : AppDestination
     data class ProductDetail(val productId: String) : AppDestination
 }
 
 @Composable
 fun AppNavigationManager() {
     val homeUseCase: GetHomeAggregateUseCase = koinInject()
+    val cartUseCase: GetCartUseCase = koinInject()
     val categoriesUseCase: ListCategoriesUseCase = koinInject()
     val productsUseCase: ListProductsUseCase = koinInject()
     val loginUseCase: LoginAndSyncGuestCartUseCase = koinInject()
+    val listAddressesUseCase: ListAddressesUseCase = koinInject()
+    val createAddressUseCase: CreateAddressUseCase = koinInject()
+    val productDetailUseCase: ProductDetailUseCase = koinInject()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val addressViewModel: AddressViewModel = viewModel {
+        AddressViewModel(
+            listAddressesUseCase = listAddressesUseCase,
+            createAddressUseCase = createAddressUseCase,
+        )
+    }
+
+    val productViewModel : ProductDetailViewModel = viewModel {
+        ProductDetailViewModel(
+            productDetailUseCase = productDetailUseCase,
+            getCartUseCase = cartUseCase,
+        )
+    }
 
     val backStack = remember { mutableStateListOf<AppDestination>(AppDestination.Splash) }
 
@@ -85,11 +121,15 @@ fun AppNavigationManager() {
 
     fun openProduct(product: Product) {
         if (product.id.isBlank()) return
-        navigate(AppDestination.ProductDetail(product.id))
+        navigate(AppDestination.ProductDetail(product.slug))
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         NavDisplay(
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),
             onBack = ::popBack,
@@ -98,8 +138,9 @@ fun AppNavigationManager() {
                     AppDestination.Splash -> NavEntry(destination) {
                         SplashScreen(
                             onFinished = {
+
                                 backStack.clear()
-                                backStack.add(AppDestination.Onboarding)
+                                backStack.add(AppDestination.Home)
                             }
                         )
                     }
@@ -168,8 +209,8 @@ fun AppNavigationManager() {
                             onBackClick = ::popBack,
                             onShareClick = {},
                             onFavoriteClick = {},
-                            onSizeSelected = {},
                             onAddToCartClick = { navigate(AppDestination.Cart) },
+                            viewModel = productViewModel
                         )
                     }
 
@@ -180,12 +221,47 @@ fun AppNavigationManager() {
                             onQuantityIncrease = {},
                             onQuantityDecrease = {},
                             onPromoApplyClick = {},
-                            onCheckoutClick = {}
+                            onCheckoutClick = { cartId ->
+                                navigate(AppDestination.AddressList(cartId))
+                            }
                         )
                     }
 
                     AppDestination.Orders -> NavEntry(destination) {
                         OrdersScreen(onBack = ::popBack)
+                    }
+
+                    is AppDestination.Payment -> NavEntry(destination) {
+                        PaymentScreen(
+                            cartId = destination.cartId,
+                            addressId = destination.addressId,
+                            pincode = destination.pincode,
+                            onBackClick = ::popBack,
+                            onBackToHome = {
+                                backStack.clear()
+                                backStack.add(AppDestination.Home)
+                            },
+                        )
+                    }
+
+                    is AppDestination.AddressList -> NavEntry(destination) {
+                        AddressListScreen(
+                            cartId = destination.cartId,
+                            onBackClick = ::popBack,
+                            onAddAddressClick = { navigate(AppDestination.CreateAddress) },
+                            onContinueClick = { cartId, addressId, pincode ->
+                                navigate(AppDestination.Payment(cartId, addressId, pincode))
+                            },
+                            viewModel = addressViewModel,
+                        )
+                    }
+
+                    AppDestination.CreateAddress -> NavEntry(destination) {
+                        CreateAddressScreen(
+                            onBackClick = ::popBack,
+                            onAddressCreated = ::popBack,
+                            viewModel = addressViewModel,
+                        )
                     }
                 }
             },

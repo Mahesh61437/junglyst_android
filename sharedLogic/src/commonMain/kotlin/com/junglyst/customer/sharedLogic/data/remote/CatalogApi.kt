@@ -4,7 +4,7 @@ import com.junglyst.customer.sharedLogic.data.remote.dto.CategoryDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerListResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.GrowerStorefrontDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.HomeAggregatorV2Dto
-import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListItemDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.ProductDetailDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ProductListResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.ReviewListResponseDto
 import io.ktor.client.HttpClient
@@ -49,7 +49,7 @@ class CatalogApi(
         filters.forEach { (key, value) -> parameter(key, value) }
     }.body()
 
-    suspend fun getProductBySlug(slug: String): ProductListItemDto =
+    suspend fun getProductBySlug(slug: String): ProductDetailDto =
         httpClient.get("$baseUrl/core/products/$slug/").body()
 
     suspend fun listReviews(

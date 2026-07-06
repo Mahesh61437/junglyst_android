@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import com.junglyst.customer.platform.RazorpayGateway
 import com.junglyst.customer.platform.RazorpayPayload
@@ -160,18 +161,28 @@ fun BuyFlowScreen(onBack: () -> Unit) {
         )
 
         BuyStep.Payment -> PaymentStep(
-            total = cart?.total ?: "₹0",
+            total = cart?.total ?: 0.0,
             loading = loading,
             error = error,
             onBack = { step = BuyStep.Address },
             onPay = {
                 val addressId = selectedAddressId ?: return@PaymentStep
+                val cartId = cart?.id ?: return@PaymentStep
+                val pincode = addresses.firstOrNull { it.id == addressId }?.pincode ?: return@PaymentStep
                 val activity = context as? Activity ?: return@PaymentStep
                 scope.launch {
                     crashReporter.breadcrumb("buy_checkout_started", mapOf("address_id" to addressId.toString()))
                     loading = true
                     error = null
-                    when (val checkout = checkoutUseCase(CheckoutUseCase.Params(addressId = addressId, paymentMethod = "razorpay"))) {
+                    when (
+                        val checkout = checkoutUseCase(
+                            CheckoutUseCase.Params(
+                                cartId = cartId,
+                                addressId = addressId,
+                                pincode = pincode,
+                            )
+                        )
+                    ) {
                         is AppResult.Success -> {
                             quote = checkout.value
                             val gatewayOrderId = checkout.value.razorpayOrderId
@@ -187,11 +198,12 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                                     activity = activity,
                                     payload = RazorpayPayload(
                                         merchantName = "Junglyst",
-                                        description = "Aquascaping order ${checkout.value.orderNumber}",
-                                        amountPaise = checkout.value.payableAmountPaise,
+                                        description = "Aquascaping order ${checkout.value.order.orderNumber}",
+                                        amountPaise = (checkout.value.amount * 100).toInt(),
                                         razorpayOrderId = gatewayOrderId,
-                                        email = "collector@junglyst.com",
-                                        contact = "9999999999",
+                                        email = checkout.value.order.shippingAddress.email,
+                                        contact = checkout.value.order.shippingAddress.phone,
+                                        razorpayKeyId = checkout.value.razorpayKeyId,
                                     )
                                 ) { paymentResult ->
                                     scope.launch {
@@ -202,7 +214,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
                                                 when (
                                                     val verify = verifyRazorpayPaymentUseCase(
                                                         VerifyRazorpayPaymentUseCase.Params(
-                                                            orderId = checkout.value.orderId,
+                                                            orderId = checkout.value.order.id,
                                                             razorpayOrderId = gatewayOrderId,
                                                             razorpayPaymentId = paymentResult.razorpayPaymentId,
                                                             razorpaySignature = "",
@@ -254,7 +266,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
             error = error,
             onBackToPayment = { step = BuyStep.Payment },
             onTrack = {
-                val orderNumber = quote?.orderNumber ?: return@ConfirmationStep
+                val orderNumber = quote?.order?.orderNumber ?: return@ConfirmationStep
                 scope.launch {
                     loading = true
                     error = null
@@ -277,7 +289,7 @@ fun BuyFlowScreen(onBack: () -> Unit) {
             status = paymentStatus,
             onBackToHome = onBack,
             onRefresh = {
-                val orderNumber = quote?.orderNumber ?: return@TrackingStep
+                val orderNumber = quote?.order?.orderNumber ?: return@TrackingStep
                 scope.launch {
                     loading = true
                     when (val result = getPaymentStatusUseCase(orderNumber)) {
@@ -396,7 +408,7 @@ private fun AddressStep(
 
 @Composable
 private fun PaymentStep(
-    total: String,
+    total: Double,
     loading: Boolean,
     error: String?,
     onBack: () -> Unit,
@@ -408,7 +420,10 @@ private fun PaymentStep(
         Text("Payment", style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(12.dp))
         Text("Method: UPI / Card via Razorpay")
-        Text("Payable: $total", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Payable: ${String.format(LocalLocale.current.platformLocale, "₹%,.0f", total)}",
+        style = MaterialTheme.typography.titleMedium
+    )
         Spacer(modifier = Modifier.height(12.dp))
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
         if (loading) CircularProgressIndicator()
@@ -430,8 +445,8 @@ private fun ConfirmationStep(
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
         Text("Order confirmed", style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(8.dp))
-        Text("Order: ${quote?.orderNumber ?: "-"}")
-        Text("Total: ${quote?.totalAmount ?: "-"}")
+        Text("Order: ${quote?.order?.orderNumber ?: "-"}")
+        Text("Total: ${quote?.order?.totalAmount ?: "-"}")
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
         if (loading) CircularProgressIndicator()
         Spacer(modifier = Modifier.height(12.dp))

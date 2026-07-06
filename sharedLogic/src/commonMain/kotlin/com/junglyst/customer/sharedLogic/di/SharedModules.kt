@@ -1,5 +1,6 @@
 package com.junglyst.customer.sharedLogic.di
 
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.junglyst.customer.sharedLogic.core.AnalyticsTracker
 import com.junglyst.customer.sharedLogic.core.AppLogger
 import com.junglyst.customer.sharedLogic.core.CrashReporter
@@ -46,10 +47,16 @@ import com.junglyst.customer.sharedLogic.domain.usecase.auth.RegisterUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.auth.ResetPasswordUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.GetOnboardingPreferencesUseCase
 import com.junglyst.customer.sharedLogic.domain.usecase.onboarding.SaveOnboardingPreferencesUseCase
+import com.junglyst.customer.sharedLogic.domain.usecase.product.ProductDetailUseCase
 import com.junglyst.customer.sharedLogic.network.HttpClientFactory
 import com.junglyst.customer.sharedLogic.network.ApiConfig
+import com.junglyst.customer.sharedLogic.presentation.address.AddressViewModel
+import com.junglyst.customer.sharedLogic.presentation.productdetail.CartViewModel
+import com.junglyst.customer.sharedLogic.presentation.payment.PaymentsViewModel
+import com.junglyst.customer.sharedLogic.presentation.productdetail.ProductDetailViewModel
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 fun sharedModules(
@@ -104,5 +111,15 @@ fun sharedModules(
         factory { GetPaymentStatusUseCase(get()) }
         factory { GetCartUseCase(get()) }
         factory { ListOrdersUseCase(get()) }
+        factory { ProductDetailUseCase(get()) }
+
+        viewModel { CartViewModel(cartUseCase = get()) }
+        viewModel { PaymentsViewModel(checkoutUseCase = get(), verifyRazorpayPaymentUseCase = get()) }
+
+        viewModel { AddressViewModel(listAddressesUseCase = get(), createAddressUseCase = get()) }
+
+        viewModel { ProductDetailViewModel(productDetailUseCase = get(), getCartUseCase = get()) }
+
+
     }
 )

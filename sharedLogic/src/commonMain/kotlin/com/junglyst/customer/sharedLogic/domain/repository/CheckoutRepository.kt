@@ -12,7 +12,7 @@ interface CheckoutRepository {
     suspend fun updateAddress(address: Address): AppResult<Address>
     suspend fun deleteAddress(addressId: Int): AppResult<Unit>
 
-    suspend fun checkout(addressId: Int, paymentMethod: String): AppResult<CheckoutQuote>
+    suspend fun checkout(cartId: String, addressId: Int, pincode: String): AppResult<CheckoutQuote>
     suspend fun verifyRazorpayPayment(
         orderId: String,
         razorpayOrderId: String,

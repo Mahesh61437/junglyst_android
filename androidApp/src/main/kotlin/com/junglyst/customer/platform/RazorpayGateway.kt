@@ -14,6 +14,7 @@ object RazorpayGateway {
     ) {
         callback = onResult
         val checkout = Checkout()
+        payload.razorpayKeyId?.let { checkout.setKeyID(it) }
         val options = JSONObject().apply {
             put("name", payload.merchantName)
             put("description", payload.description)
@@ -55,6 +56,7 @@ data class RazorpayPayload(
     val razorpayOrderId: String,
     val email: String,
     val contact: String,
+    val razorpayKeyId: String? = null,
 )
 
 sealed interface RazorpayResult {

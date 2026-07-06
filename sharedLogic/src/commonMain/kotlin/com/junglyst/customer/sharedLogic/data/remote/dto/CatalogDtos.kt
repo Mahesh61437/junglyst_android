@@ -15,6 +15,43 @@ data class ProductListItemDto(
 )
 
 @Serializable
+data class ProductDetailDto(
+    val id: String,
+    val variants: List<ProductVariantDto> = emptyList(),
+    val images: List<ProductImageDto> = emptyList(),
+    val seller: SellerDTO? = null,
+    val category: String? = null,
+    val image: String? = null,
+    val name: String,
+    val slug: String,
+    val tagline: String? = null,
+    val description: String? = null,
+    @SerialName("scientific_name") val scientificName: String? = null,
+    @SerialName("care_level") val careLevel: String? = null,
+    @SerialName("light_requirements") val lightRequirements: String? = null,
+    @SerialName("growth_rate") val growthRate: String? = null,
+    val origin: String? = null,
+    @SerialName("co2_requirement") val co2Requirement: String? = null,
+    val rating: String? = null,
+)
+
+@Serializable
+data class ProductVariantDto(
+    val id: String,
+    val name: String,
+    @SerialName("variant_type") val variantType: String? = null,
+    @SerialName("base_price") val basePrice: String? = null,
+    val price: String? = null,
+    @SerialName("compare_at_price") val compareAtPrice: String? = null,
+    val stock: Int? = null,
+)
+
+//@Serializable
+//data class ProductImageDto(
+
+//)
+
+@Serializable
 data class ProductListResponseDto(
     val count: Int = 0,
     val next: String? = null,
@@ -98,7 +135,13 @@ data class FeaturedSellersDTO(
 @Serializable
 data class SellerDTO(
     @SerialName("id") var id: String? = null,
-    @SerialName("seller_profile") var sellerProfile: SellerProfileDTO? = null
+    @SerialName("seller_profile") var sellerProfile: SellerProfileDTO? = null,
+    @SerialName("store_name") var storeName: String? = null,
+    @SerialName("shipping_days") var shippingDays: String? = null,
+    @SerialName("daily_cutoff_time") var dailyCutoffTime: String? = null,
+    @SerialName("blackout_dates") var blackoutDates: ArrayList<String> = arrayListOf(),
+    @SerialName("next_shipping_date") var nextShippingDate: String? = null,
+    @SerialName("slug") var slug: String? = null
 
 )
 

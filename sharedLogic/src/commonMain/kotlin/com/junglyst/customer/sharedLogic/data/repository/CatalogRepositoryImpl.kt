@@ -9,6 +9,7 @@ import com.junglyst.customer.sharedLogic.domain.model.GrowerSummary
 import com.junglyst.customer.sharedLogic.domain.model.HomeAggregator
 import com.junglyst.customer.sharedLogic.domain.model.PagedResult
 import com.junglyst.customer.sharedLogic.domain.model.Product
+import com.junglyst.customer.sharedLogic.domain.model.ProductDetail
 import com.junglyst.customer.sharedLogic.domain.model.ProductQuery
 import com.junglyst.customer.sharedLogic.domain.model.Review
 import com.junglyst.customer.sharedLogic.domain.repository.CatalogRepository
@@ -61,7 +62,7 @@ class CatalogRepositoryImpl(
         )
     }
 
-    override suspend fun getProductBySlug(slug: String): AppResult<Product> = safeApiCall {
+    override suspend fun getProductBySlug(slug: String): AppResult<ProductDetail> = safeApiCall {
         api.getProductBySlug(slug).toDomain()
     }
 

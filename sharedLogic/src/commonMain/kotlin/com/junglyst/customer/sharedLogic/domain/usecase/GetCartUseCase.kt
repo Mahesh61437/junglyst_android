@@ -15,4 +15,9 @@ class GetCartUseCase(
     override suspend fun invoke(params: Params): AppResult<Cart> {
         return cartRepository.getCart(params.sessionId)
     }
+
+    suspend fun addItemToCart(sessionId: String?, variantId: String, quantity: Int): AppResult<Cart> {
+        return cartRepository.addItem(variantId, quantity, sessionId)
+    }
+
 }

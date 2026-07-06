@@ -8,10 +8,15 @@ class CheckoutUseCase(
     private val checkoutRepository: CheckoutRepository,
 ) : UseCase<CheckoutUseCase.Params, CheckoutQuote> {
     data class Params(
+        val cartId: String,
         val addressId: Int,
-        val paymentMethod: String,
+        val pincode: String,
     )
 
     override suspend fun invoke(params: Params): AppResult<CheckoutQuote> =
-        checkoutRepository.checkout(addressId = params.addressId, paymentMethod = params.paymentMethod)
+        checkoutRepository.checkout(
+            cartId = params.cartId,
+            addressId = params.addressId,
+            pincode = params.pincode,
+        )
 }

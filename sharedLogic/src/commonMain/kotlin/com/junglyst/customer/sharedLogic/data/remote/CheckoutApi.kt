@@ -1,6 +1,7 @@
 package com.junglyst.customer.sharedLogic.data.remote
 
 import com.junglyst.customer.sharedLogic.data.remote.dto.AddressDto
+import com.junglyst.customer.sharedLogic.data.remote.dto.AddressListResponseDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.AddressRequestDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutRequestDto
 import com.junglyst.customer.sharedLogic.data.remote.dto.CheckoutResponseDto
@@ -17,24 +18,28 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
 class CheckoutApi(
     private val httpClient: HttpClient,
     private val baseUrl: String,
 ) {
-    suspend fun listAddresses(accessToken: String?): List<AddressDto> = httpClient.get("$baseUrl/addresses/") {
+    suspend fun listAddresses(accessToken: String?): AddressListResponseDto = httpClient.get("$baseUrl/shipping/addresses/") {
         accessToken?.let { header("Authorization", "Bearer $it") }
     }.body()
 
     suspend fun createAddress(request: AddressRequestDto, accessToken: String?): AddressDto =
-        httpClient.post("$baseUrl/addresses/") {
+        httpClient.post("$baseUrl/shipping/addresses/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
+            contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
 
     suspend fun updateAddress(addressId: Int, request: AddressRequestDto, accessToken: String?): AddressDto =
         httpClient.patch("$baseUrl/addresses/$addressId/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
+            contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
 
@@ -46,12 +51,14 @@ class CheckoutApi(
     suspend fun checkout(request: CheckoutRequestDto, accessToken: String?): CheckoutResponseDto =
         httpClient.post("$baseUrl/orders/checkout/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
+            contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
 
     suspend fun verifyRazorpay(request: RazorpayVerifyRequestDto, accessToken: String?): PaymentVerifyResponseDto =
         httpClient.post("$baseUrl/orders/checkout/verify/") {
             accessToken?.let { header("Authorization", "Bearer $it") }
+            contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
 

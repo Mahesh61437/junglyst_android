@@ -12,16 +12,22 @@ kotlin {
     }
 }
 dependencies {
+    implementation(libs.androidx.foundation)
     implementation(libs.navigation3.ui)
     implementation(projects.sharedUI)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
+    implementation(libs.koin.viewModel)
+    implementation(libs.koin.compose.viewModel)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    implementation(libs.androidx.lifecycle.viewmodelCompose)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.razorpay.checkout)
